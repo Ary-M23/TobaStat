@@ -28,7 +28,8 @@ function Dashboard() {
         setSheetsError('')
 
         const response = await fetch(
-          'http://localhost:5000/api/dashboard/sheets'
+          // 'http://localhost:5000/api/dashboard/sheets'
+        'https://tobastat.enzonic.dev/api/dashboard/sheets'
         )
 
         const result = await response.json()
