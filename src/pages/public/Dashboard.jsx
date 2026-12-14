@@ -28,7 +28,6 @@ function Dashboard() {
         setSheetsError('')
 
         const response = await fetch(
-          // 'http://localhost:5000/api/dashboard/sheets'
         'https://tobastat.enzonic.dev/api/dashboard/sheets'
         )
 
@@ -69,7 +68,7 @@ function Dashboard() {
         setError('')
 
         const response = await fetch(
-          `http://localhost:5000/api/dashboard/search?q=${encodeURIComponent(keyword)}`,
+         `https://tobastat.enzonic.dev/api/dashboard/search?q=${encodeURIComponent(keyword)}`,
           { signal: controller.signal }
         )
 
