@@ -9,6 +9,7 @@ import {
 
 import PublicHeader from '../../components/PublicHeader'
 import PublicSidebar from '../../components/PublicSidebar'
+import logoLoading from '../../assets/bps.png'
 
 function Dashboard() {
   const [search, setSearch] = useState('')
@@ -19,6 +20,11 @@ function Dashboard() {
   const [sheets, setSheets] = useState([])
   const [sheetsLoading, setSheetsLoading] = useState(true)
   const [sheetsError, setSheetsError] = useState('')
+  const handleGoDashboard = () => {
+  setSearch('')
+  setResults([])
+  setError('')
+}
 
   // Mengambil daftar nama seluruh sheet
   useEffect(() => {
@@ -49,11 +55,16 @@ function Dashboard() {
     fetchSheets()
   }, [])
 
-  // Mencari data berdasarkan nama sheet
+
   useEffect(() => {
     const keyword = search.trim()
 
-    if (!keyword) {
+    // Jangan mencari jika belum memilih nama sheet secara lengkap
+    const selectedSheet = sheets.find(
+      sheet => sheet.toLowerCase() === keyword.toLowerCase()
+    )
+
+    if (!keyword || !selectedSheet) {
       setResults([])
       setLoading(false)
       setError('')
@@ -68,7 +79,7 @@ function Dashboard() {
         setError('')
 
         const response = await fetch(
-         `https://tobastat.enzonic.dev/api/dashboard/search?q=${encodeURIComponent(keyword)}`,
+          `https://tobastat.enzonic.dev/api/dashboard/search?q=${encodeURIComponent(selectedSheet)}`,
           { signal: controller.signal }
         )
 
@@ -78,7 +89,16 @@ function Dashboard() {
           throw new Error(result.message || 'Gagal mengambil data')
         }
 
-        setResults(Array.isArray(result.data) ? result.data : [])
+        // Hanya tampilkan tabel dengan nama sheet yang dipilih
+        const filteredResults = Array.isArray(result.data)
+          ? result.data.filter(
+              item =>
+                item.nama_sheet?.toLowerCase() === selectedSheet.toLowerCase()
+            )
+          : []
+
+        setResults(filteredResults)
+
       } catch (err) {
         if (err.name !== 'AbortError') {
           console.error('Kesalahan pencarian:', err)
@@ -96,7 +116,7 @@ function Dashboard() {
       clearTimeout(delaySearch)
       controller.abort()
     }
-  }, [search])
+  }, [search, sheets])
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -107,10 +127,36 @@ function Dashboard() {
   sheets={sheets}
 />
 
-      <PublicSidebar />
+<PublicSidebar onGoDashboard={handleGoDashboard} />
 
-      <main className="pt-16 md:pl-64 min-h-screen">
-        <div className="p-5 md:p-8 lg:p-10">
+<main className="pt-16 md:pl-64 min-h-screen relative">
+
+  {loading && (
+    <div className="absolute inset-y-0 left-0 right-0 z-40
+                flex items-center justify-center
+                backdrop-blur-md bg-white/20
+                pointer-events-none">
+
+      <div className="flex flex-col items-center justify-center
+                      w-64 h-56 rounded-2xl
+                      bg-white/60 backdrop-blur-xl
+                      shadow-lg border border-white/50">
+
+        <img
+          src={logoLoading}
+          alt="Logo BPS"
+          className="w-24 h-24 object-contain animate-pulse"
+        />
+
+        <p className="mt-4 text-sm font-semibold text-slate-700">
+          Sedang Memuat Data
+        </p>
+
+      </div>
+    </div>
+  )}
+
+  <div className="p-5 md:p-8 lg:p-10">
 
           <div className="mb-8">
             <p className="text-sm text-slate-400 mb-2">
@@ -126,8 +172,9 @@ function Dashboard() {
             </p>
           </div>
 
-          {search.trim() === '' ? (
-
+          {!sheets.some(
+            sheet => sheet.toLowerCase() === search.trim().toLowerCase()
+          ) ? (
             <section className="min-h-[65vh] bg-white border border-slate-200 rounded-2xl flex items-center justify-center p-6 md:p-10 shadow-sm">
 
               <div className="w-full max-w-4xl text-center">
@@ -174,7 +221,7 @@ function Dashboard() {
                 </p>
 
                 {/* Daftar nama tab Google Sheets */}
-                {/* <div className="mt-10 text-left">
+                <div className="mt-10 text-left">
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
                     <div>
@@ -213,134 +260,53 @@ function Dashboard() {
                   )}
 
                   {!sheetsLoading && !sheetsError && sheets.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
 
-                      {sheets.map((sheet, index) => (
-                        <button
-                          key={`${sheet}-${index}`}
-                          onClick={() => setSearch(sheet)}
-                          className="group flex items-center justify-between gap-3 p-4 bg-white border border-slate-200 rounded-xl text-left hover:border-blue-400 hover:bg-blue-50/50 hover:shadow-md transition-all duration-200"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
+                      <div className="max-h-[190px] overflow-y-auto pr-2">
 
-                            <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition">
-                              <FileSpreadsheet
-                                size={21}
-                                className="text-blue-600"
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                          {sheets.map((sheet, index) => (
+                            <button
+                              key={`${sheet}-${index}`}
+                              onClick={() => setSearch(sheet)}
+                              className="group flex items-center justify-between gap-3 p-4 bg-white border border-slate-200 rounded-xl text-left hover:border-blue-400 hover:bg-blue-50/50 hover:shadow-md transition-all duration-200"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+
+                                <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition">
+                                  <FileSpreadsheet
+                                    size={21}
+                                    className="text-blue-600"
+                                  />
+                                </div>
+
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-sm text-slate-800 truncate">
+                                    {sheet}
+                                  </p>
+
+                                  <p className="text-xs text-slate-400 mt-1">
+                                    Lihat data
+                                  </p>
+                                </div>
+
+                              </div>
+
+                              <ChevronRight
+                                size={19}
+                                className="shrink-0 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition"
                               />
-                            </div>
+                            </button>
+                          ))}
 
-                            <div className="min-w-0">
-                              <p className="font-semibold text-sm text-slate-800 truncate">
-                                {sheet}
-                              </p>
+                        </div>
 
-                              <p className="text-xs text-slate-400 mt-1">
-                                Lihat data
-                              </p>
-                            </div>
-
-                          </div>
-
-                          <ChevronRight
-                            size={19}
-                            className="shrink-0 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition"
-                          />
-                        </button>
-                      ))}
-
+                      </div>
                     </div>
                   )}
 
-                </div> */}
-
-{/* Daftar nama tab Google Sheets */}
-<div className="mt-10 text-left">
-
-  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-    <div>
-      <h3 className="text-lg font-bold text-slate-800">
-        Daftar Data Tersedia
-      </h3>
-
-      <p className="text-sm text-slate-500 mt-1">
-        Pilih data untuk melihat seluruh isi tabel.
-      </p>
-    </div>
-
-    {!sheetsLoading && !sheetsError && (
-      <span className="text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full w-fit">
-        {sheets.length} Data tersedia
-      </span>
-    )}
-  </div>
-
-  {sheetsLoading && (
-    <p className="text-sm text-slate-500 text-center py-8">
-      Memuat daftar data...
-    </p>
-  )}
-
-  {!sheetsLoading && sheetsError && (
-    <p className="text-sm text-red-500 text-center py-8">
-      {sheetsError}
-    </p>
-  )}
-
-  {!sheetsLoading && !sheetsError && sheets.length === 0 && (
-    <p className="text-sm text-slate-500 text-center py-8">
-      Belum ada data tersedia.
-    </p>
-  )}
-
-  {!sheetsLoading && !sheetsError && sheets.length > 0 && (
-    <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
-
-      <div className="max-h-[190px] overflow-y-auto pr-2">
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-
-          {sheets.map((sheet, index) => (
-            <button
-              key={`${sheet}-${index}`}
-              onClick={() => setSearch(sheet)}
-              className="group flex items-center justify-between gap-3 p-4 bg-white border border-slate-200 rounded-xl text-left hover:border-blue-400 hover:bg-blue-50/50 hover:shadow-md transition-all duration-200"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-
-                <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition">
-                  <FileSpreadsheet
-                    size={21}
-                    className="text-blue-600"
-                  />
                 </div>
-
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-slate-800 truncate">
-                    {sheet}
-                  </p>
-
-                  <p className="text-xs text-slate-400 mt-1">
-                    Lihat data
-                  </p>
-                </div>
-
-              </div>
-
-              <ChevronRight
-                size={19}
-                className="shrink-0 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition"
-              />
-            </button>
-          ))}
-
-        </div>
-
-      </div>
-    </div>
-  )}
-
-</div>
 
 
               </div>
@@ -371,13 +337,6 @@ function Dashboard() {
                   Kembali ke Dashboard
                 </button>
               </div>
-
-              {loading && (
-                <p className="text-sm text-slate-500 py-8 text-center">
-                  Sedang mencari data...
-                </p>
-              )}
-
               {!loading && error && (
                 <p className="text-sm text-red-500 py-8 text-center">
                   {error}
@@ -404,76 +363,74 @@ function Dashboard() {
                   <p className="text-sm text-slate-500">
                     Ditemukan {results.length} data.
                   </p>
+              {results.map((item, index) => {
+                const merges = item.merges || []
 
-
-{results.map((item, index) => {
-  const merges = item.merges || []
-
-  // Memeriksa apakah sel merupakan bagian dari penggabungan
-  const getMerge = (rowIndex, cellIndex) =>
-    merges.find(merge =>
-      rowIndex >= merge.row &&
-      rowIndex < merge.row + merge.rowSpan &&
-      cellIndex >= merge.column &&
-      cellIndex < merge.column + merge.colSpan
-    )
-
-  return (
-    <div
-      key={item.nama_sheet || index}
-      className="border border-slate-200 rounded-xl overflow-hidden"
-    >
-
-      <div className="bg-slate-50 px-5 py-4 border-b border-slate-200">
-        <h4 className="font-bold text-slate-800">
-          {item.nama_sheet}
-        </h4>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm text-center border-collapse">
-          <tbody>
-            {Array.isArray(item.tabel) && item.tabel.map((row, rowIndex) => (
-              <tr
-                key={rowIndex}
-                className={
-                  rowIndex < 2
-                    ? 'bg-slate-100 font-semibold text-slate-700'
-                    : 'bg-white text-slate-600'
-                }
-              >
-                {Array.isArray(row) && row.map((cell, cellIndex) => {
-                  const merge = getMerge(rowIndex, cellIndex)
-
-                  // Lewati sel yang sudah tercakup penggabungan
-                  if (
-                    merge &&
-                    (rowIndex !== merge.row ||
-                     cellIndex !== merge.column)
-                  ) {
-                    return null
-                  }
-
-                  return (
-                    <td
-                      key={cellIndex}
-                      colSpan={merge ? merge.colSpan : 1}
-                      rowSpan={merge ? merge.rowSpan : 1}
-                      className="border border-slate-200 px-4 py-3 whitespace-nowrap"
-                    >
-                      {cell || ''}
-                    </td>
+                // Memeriksa apakah sel merupakan bagian dari penggabungan
+                const getMerge = (rowIndex, cellIndex) =>
+                  merges.find(merge =>
+                    rowIndex >= merge.row &&
+                    rowIndex < merge.row + merge.rowSpan &&
+                    cellIndex >= merge.column &&
+                    cellIndex < merge.column + merge.colSpan
                   )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
 
-    </div>
-  )
-})}
+                return (
+                  <div
+                    key={item.nama_sheet || index}
+                    className="border border-slate-200 rounded-xl overflow-hidden"
+                  >
+
+                    <div className="bg-slate-50 px-5 py-4 border-b border-slate-200">
+                      <h4 className="font-bold text-slate-800">
+                        {item.nama_sheet}
+                      </h4>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm text-center border-collapse">
+                        <tbody>
+                          {Array.isArray(item.tabel) && item.tabel.map((row, rowIndex) => (
+                            <tr
+                              key={rowIndex}
+                              className={
+                                rowIndex < 2
+                                  ? 'bg-slate-100 font-semibold text-slate-700'
+                                  : 'bg-white text-slate-600'
+                              }
+                            >
+                              {Array.isArray(row) && row.map((cell, cellIndex) => {
+                                const merge = getMerge(rowIndex, cellIndex)
+
+                                // Lewati sel yang sudah tercakup penggabungan
+                                if (
+                                  merge &&
+                                  (rowIndex !== merge.row ||
+                                  cellIndex !== merge.column)
+                                ) {
+                                  return null
+                                }
+
+                                return (
+                                  <td
+                                    key={cellIndex}
+                                    colSpan={merge ? merge.colSpan : 1}
+                                    rowSpan={merge ? merge.rowSpan : 1}
+                                    className="border border-slate-200 px-4 py-3 whitespace-nowrap"
+                                  >
+                                    {cell || ''}
+                                  </td>
+                                )
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                  </div>
+                )
+              })}
                 </div>
               )}
 
